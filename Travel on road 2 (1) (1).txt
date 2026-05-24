@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Traval on road 2</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; overflow: hidden; background: #000; font-family: 'Segoe UI', sans-serif; }
+        canvas { display: block; touch-action: none; }
+        
+        #menu {
+            position: absolute; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #111726 0%, #1e2942 50%, #090d16 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 100; color: white; padding: 20px; text-align: center; 
+        }
+
+        .menu-banner {
+            width: 65px; 
+            height: 65px; 
+            border-radius: 12px; 
+            margin-bottom: 15px;
+            box-shadow: 0 0 20px rgba(0,210,255,0.4);
+            object-fit: cover;
+            border: 2px solid #00d2ff;
+        }
+    
+        .menu-title { font-size: clamp(32px, 8vw, 55px); margin: 0; text-shadow: 0 0 20px #00d2ff; font-weight: 900; letter-spacing: 1px; }
+        .coin-stats { font-size: 22px; color: #ffd700; margin-bottom: 30px; font-weight: bold; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+        
+        .shop-container { 
+            display: flex; gap: 20px; width: 100%; max-width: 550px; 
+            justify-content: center; margin-bottom: 35px;
+        }
+        .car-box { 
+            background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01)); 
+            padding: 20px; border-radius: 16px; flex: 1; 
+            border: 1px solid rgba(255,255,255,0.1); transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .car-box.selected { 
+            border-color: #00d2ff; 
+            background: linear-gradient(145deg, rgba(0,210,255,0.15), rgba(0,210,255,0.02)); 
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(0,210,255,0.3);
+        }
+        .car-box h3 { font-size: 18px; margin: 0 0 10px 0; color: #fff; letter-spacing: 0.5px; }
+        
+        .btn-play { 
+            padding: 16px 70px; font-size: 24px; background: linear-gradient(135deg, #2ecc71, #27ae60); color: white;
+            border: none; border-radius: 50px; cursor: pointer; font-weight: bold;
+            box-shadow: 0 6px 20px rgba(46, 204, 113, 0.4); transition: 0.2s;
+        }
+        .btn-play:active { transform: scale(0.96); }
+        
+        .btn-unlock { 
+            background: linear-gradient(135deg, #e67e22, #d35400); width: 100%; padding: 10px; border: none; 
+            color: white; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 12px;
+            box-shadow: 0 4px 10px rgba(230,126,34,0.3); transition: 0.2s;
+        }
+        .btn-unlock:hover { filter: brightness(1.1); }
+        .owned-label { color: #2ecc71; font-weight: bold; font-size: 15px; letter-spacing: 1px; display: block; margin-top: 5px; }
+
+        #hud { position: absolute; top: 15px; left: 15px; color: white; font-size: 20px; z-index: 10; display: none; font-weight: bold; text-shadow: 2px 2px 4px #000; background: rgba(0,0,0,0.4); padding: 8px 15px; border-radius: 8px; }
+        #camBtn { position: absolute; top: 15px; right: 15px; padding: 10px 16px; background: rgba(0,0,0,0.7); color: white; border: 1px solid rgba(255,255,255,0.4); z-index: 10; display: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+
+        .controls { position: absolute; bottom: 35px; width: 100%; display: none; justify-content: space-between; padding: 0 40px; z-index: 10; }
+        .btn-ctrl { width: 75px; height: 75px; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.6); border-radius: 50%; color: white; font-size: 32px; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+
+        #game-over { position: absolute; top: 0; width: 100%; height: 100%; background: rgba(5,5,10,0.95); display: none; flex-direction: column; align-items: center; justify-content: center; color: white; z-index: 200; }
+    </style>
+</head>
+<body>
+
+    <div id="menu">
+        <img src="https://i.postimg.cc/tsP66nzn/IMG-20260512-122317.jpg" alt="Banner" class="menu-banner" width="65" height="65">
+        <h1 class="menu-title">Travel on road 2</h1>
+        <div class="coin-stats">Total Coins: <span id="totalCoins">0</span></div>
+        <div class="shop-container">
+            <div class="car-box selected" id="box0">
+                <h3>Red Sedan XL</h3>
+                <div class="owned-label">OWNED</div>
+                <button class="btn-unlock" style="background: linear-gradient(135deg, #3498db, #2980b9)" onclick="selectCar(0)">SELECT</button>
+            </div>
+            <div class="car-box" id="box1">
+                <h3>Blue Sport GT</h3>
+                <div id="priceTag" style="color:#ffd700; font-size:15px; font-weight: bold; margin-top:5px;">1000 Coins</div>
+                <button class="btn-unlock" id="unlockBtn" onclick="tryUnlock(1)">UNLOCK</button>
+            </div>
+        </div>
+        <button class="btn-play" onclick="initiateGame()">Start Game</button>
+    </div>
+
+    <div id="hud">Score: 0 | Coins: 0</div>
+    <button id="camBtn" onclick="toggleCam()">📷 3<sup>rd</sup> View</button>
+
+    <div id="game-over">
+        <h1 style="font-size: 45px; color: #ff3333; text-shadow: 0 0 20px rgba(255,51,51,0.4); margin: 0;">CRASHED!</h1>
+        <p id="finalStats" style="font-size:22px; margin: 20px 0; color: #eee;"></p>
+        <button class="btn-play" onclick="location.reload()">MAIN MENU</button>
+    </div>
+
+    <div class="controls" id="ctrls">
+        <div class="btn-ctrl" id="lBtn">◀</div>
+        <div class="btn-ctrl" id="rBtn">▶</div>
+    </div>
+
+    <script type="importmap">
+        { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        let totalCoins = parseInt(localStorage.getItem('totalCoins')) || 0;
+        let unlocked = JSON.parse(localStorage.getItem('unlockedCars')) || [true, false];
+        let selectedCarId = 0;
+
+        function updateMenu() {
+            document.getElementById('totalCoins').innerText = totalCoins;
+            if(unlocked[1]) {
+                document.getElementById('priceTag').innerHTML = "<span class='owned-label'>OWNED</span>";
+                document.getElementById('unlockBtn').innerText = "SELECT";
+                document.getElementById('unlockBtn').style.background = "linear-gradient(135deg, #3498db, #2980b9)";
+                document.getElementById('unlockBtn').onclick = () => selectCar(1);
+            }
+        }
+        updateMenu();
+
+        window.selectCar = (id) => {
+            selectedCarId = id;
+            document.querySelectorAll('.car-box').forEach((b, i) => b.classList.toggle('selected', i === id));
+        };
+
+        window.tryUnlock = (id) => {
+            if(totalCoins >= 1000) {
+                totalCoins -= 1000;
+                unlocked[1] = true;
+                localStorage.setItem('totalCoins', totalCoins);
+                localStorage.setItem('unlockedCars', JSON.stringify(unlocked));
+                alert("🚗 Awesome! Blue Sport GT Car Unlocked!");
+                updateMenu();
+                selectCar(1);
+            } else { 
+                alert("Need " + (1000 - totalCoins) + " more coins!"); 
+            }
+        };
+
+        let isAlive = false, speed = 0.25, score = 0, sessionCoins = 0, viewMode = '3rd', rotAngle = 0;
+        let lastBillboardMilestone = 0;
+        let billboardSideToggle = 1; // 1 = Right, -1 = Left
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x6baed6);
+        const camera = new THREE.PerspectiveCamera(72.5, window.innerWidth/window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        document.body.appendChild(renderer.domElement);
+
+        scene.add(new THREE.AmbientLight("white", 0.7));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+        sun.position.set(25, 45, 20); scene.add(sun);
+
+        const loader = new THREE.TextureLoader();
+        const roadTex = loader.load('https://i.postimg.cc/fJrYRv4t/Screenshot-2026-05-06-20-27-56-54-680d03679600f7af0b4c700c6b270fe7.jpg');
+        const groundTex = loader.load('https://i.postimg.cc/qNxDFY6p/Screenshot-2026-05-06-20-19-45-91-680d03679600f7af0b4c700c6b270fe7.jpg');
+        [roadTex, groundTex].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 20); });
+
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 1000), new THREE.MeshStandardMaterial({ map: groundTex }));
+        ground.rotation.x = -Math.PI/2; scene.add(ground);
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(18, 1000), new THREE.MeshStandardMaterial({ map: roadTex }));
+        road.rotation.x = -Math.PI/2; road.position.y = 0.02; scene.add(road);
+
+        const lFoot = new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 1000), new THREE.MeshStandardMaterial({ color: 0x777777 }));
+        lFoot.position.set(-11.5, 0.25, 0); scene.add(lFoot);
+        const rFoot = lFoot.clone(); rFoot.position.x = 11.5; scene.add(rFoot);
+
+        function createRealBarkTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256; canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#422a18';
+            ctx.fillRect(0, 0, 256, 256);
+            for (let i = 0; i < 6000; i++) {
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(25,12,5,0.6)' : 'rgba(74,48,28,0.4)';
+                ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 6 + Math.random() * 15);
+            }
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createRealLeafTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256; canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#0f3d21';
+            ctx.fillRect(0, 0, 256, 256);
+            for(let i=0; i<90; i++) {
+                ctx.beginPath();
+                let cx = Math.random()*256, cy = Math.random()*256;
+                ctx.ellipse(cx, cy, 22+Math.random()*20, 12+Math.random()*10, Math.random()*Math.PI, 0, Math.PI*2);
+                ctx.fillStyle = Math.random() > 0.4 ? '#168a3b' : '#4ade73';
+                ctx.fill();
+            }
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        const customBarkTex = createRealBarkTexture();
+        const customLeafTex = createRealLeafTexture();
+        const barkMat = new THREE.MeshStandardMaterial({ map: customBarkTex, roughness: 0.9 });
+        const leafMat = new THREE.MeshStandardMaterial({ map: customLeafTex, roughness: 0.65 });
+
+        function createDrawingBasedTree() {
+            const treeGroup = new THREE.Group();
+
+            const trunkGeo = new THREE.CylinderGeometry(0.4, 0.6, 9.0, 10);
+            const mainTrunk = new THREE.Mesh(trunkGeo, barkMat);
+            mainTrunk.position.y = 4.5;
+            treeGroup.add(mainTrunk);
+
+            const leftBranchGeo = new THREE.CylinderGeometry(0.18, 0.25, 3.0, 8);
+            const leftBranch = new THREE.Mesh(leftBranchGeo, barkMat);
+            leftBranch.position.set(-1.0, 3.5, 0);
+            leftBranch.rotation.z = Math.PI / 4;
+            treeGroup.add(leftBranch);
+
+            const rightBranchGeo = new THREE.CylinderGeometry(0.18, 0.25, 3.0, 8);
+            const rightBranch = new THREE.Mesh(rightBranchGeo, barkMat);
+            rightBranch.position.set(1.0, 4.0, 0);
+            rightBranch.rotation.z = -Math.PI / 3.5;
+            treeGroup.add(rightBranch);
+
+            const topSphereGeo = new THREE.SphereGeometry(2.8, 18, 18);
+            const topSphere = new THREE.Mesh(topSphereGeo, leafMat);
+            topSphere.position.set(0, 9.8, 0);
+            treeGroup.add(topSphere);
+
+            const leftSphereGeo = new THREE.SphereGeometry(1.6, 14, 14);
+            const leftSphere = new THREE.Mesh(leftSphereGeo, leafMat);
+            leftSphere.position.set(-2.4, 4.7, 0);
+            treeGroup.add(leftSphere);
+
+            const rightSphereGeo = new THREE.SphereGeometry(1.7, 14, 14);
+            const rightSphere = new THREE.Mesh(rightSphereGeo, leafMat);
+            rightSphere.position.set(2.4, 5.5, 0);
+            treeGroup.add(rightSphere);
+
+            return treeGroup;
+        }
+
+        // DYNAMIC TEXT CANVAS FOR BILLBOARD
+        function createBillboardTextTexture(text) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512; canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            
+            // Neon modern background
+            const grad = ctx.createLinearGradient(0, 0, 512, 256);
+            grad.addColorStop(0, '#0f172a');
+            grad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 512, 256);
+
+            // Tech Borders
+            ctx.strokeStyle = '#00d2ff';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(15, 15, 482, 226);
+            
+            // Outer glow lines
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(25, 25, 462, 206);
+
+            // Glowing stylized Text
+            ctx.shadowColor = '#00d2ff';
+            ctx.shadowBlur = 15;
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 54px "Segoe UI", Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 256, 128);
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // DETAILED BILLBOARD STRUCTURE
+        function createDetailedBillboard() {
+            const billboard = new THREE.Group();
+
+            const metalMat = new THREE.MeshStandardMaterial({ color: 0x2c3e50, metalness: 0.7, roughness: 0.2 });
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.5 });
+            const textTex = createBillboardTextTexture("OCTA GAMES");
+            const screenMat = new THREE.MeshStandardMaterial({ map: textTex, roughness: 0.3, metalness: 0.1 });
+
+            // Main Support Pole
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 13, 16), metalMat);
+            pole.position.y = 6.5;
+            billboard.add(pole);
+
+            // Back Support Frame
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(10.5, 5.5, 0.6), frameMat);
+            frame.position.y = 12.5;
+            billboard.add(frame);
+
+            // Front Screen Panel
+            const screen = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), screenMat);
+            screen.position.set(0, 12.5, 0.31);
+            billboard.add(screen);
+
+            // Back Screen Panel (Visible from opposite view)
+            const backScreen = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), screenMat);
+            backScreen.position.set(0, 12.5, -0.31);
+            backScreen.rotation.y = Math.PI;
+            billboard.add(backScreen);
+
+            // Top Light Bars
+            const lightBar = new THREE.Mesh(new THREE.BoxGeometry(8, 0.15, 0.8), metalMat);
+            lightBar.position.set(0, 15.4, 0.5);
+            billboard.add(lightBar);
+
+            return billboard;
+        }
+
+        function createDetailedCar(color, isSport) {
+            const car = new THREE.Group();
+            
+            const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.2, metalness: 0.5 });
+            const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.7, isSport ? 4.6 : 4.0), bodyMat);
+            body.position.y = 0.65; 
+            car.add(body);
+            
+            const cabinMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.1 });
+            const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.6, 2.2), cabinMat);
+            cabin.position.set(0, 1.2, 0.1); 
+            car.add(cabin);
+
+            const plasticMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 });
+            const grill = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.3, 0.1), plasticMat);
+            grill.position.set(0, 0.55, isSport ? -2.31 : -2.01);
+            car.add(grill);
+
+            const lightMat = new THREE.MeshBasicMaterial({ color: 0xfffee0 });
+            const headlightL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.15, 0.1), lightMat);
+            headlightL.position.set(-0.75, 0.65, isSport ? -2.31 : -2.01);
+            const headlightR = headlightL.clone(); headlightR.position.x = 0.75;
+            car.add(headlightL, headlightR);
+
+            const tailLightMat = new THREE.MeshBasicMaterial({ color: 0xcc0000 });
+            const taillightL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.12, 0.1), tailLightMat);
+            taillightL.position.set(-0.75, 0.7, isSport ? 2.31 : 2.01);
+            const taillightR = taillightL.clone(); taillightR.position.x = 0.75;
+            car.add(taillightL, taillightR);
+
+            const plateGeo = new THREE.BoxGeometry(0.6, 0.18, 0.05);
+            const frontPlate = new THREE.Mesh(plateGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+            frontPlate.position.set(0, 0.4, isSport ? -2.33 : -2.03);
+            const backPlate = new THREE.Mesh(plateGeo, new THREE.MeshBasicMaterial({ color: 0xffcc00 }));
+            backPlate.position.set(0, 0.4, isSport ? 2.33 : 2.03);
+            car.add(frontPlate, backPlate);
+
+            if(isSport) {
+                const wingS = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 0.5), bodyMat);
+                wingS.position.set(0, 1.3, 2.1);
+                const wingP1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.4, 0.2), bodyMat);
+                wingP1.position.set(-0.8, 1.1, 2.1);
+                const wingP2 = wingP1.clone(); wingP2.position.x = 0.8;
+                car.add(wingS, wingP1, wingP2);
+            }
+
+            const wGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.35, 24);
+            const wMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 });
+            const rimMat = new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 0.8 });
+            const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.37, 12);
+
+            [[-1.02, 0.42, 1.3], [1.02, 0.42, 1.3], [-1.02, 0.42, -1.3], [1.02, 0.42, -1.3]].forEach(p => {
+                const wh = new THREE.Group();
+                const tyre = new THREE.Mesh(wGeo, wMat); tyre.rotation.z = Math.PI/2;
+                const rim = new THREE.Mesh(rimGeo, rimMat); rim.rotation.z = Math.PI/2;
+                wh.add(tyre, rim);
+                wh.position.set(p[0], p[1], p[2]);
+                car.add(wh);
+            });
+
+            return car;
+        }
+
+        const skyClouds = [], skyBirds = [];
+        function addSkyEnvironment() {
+            const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true });
+            for(let i=0; i<12; i++) {
+                const cloud = new THREE.Group();
+                const b1 = new THREE.Mesh(new THREE.BoxGeometry(14, 5, 8), cloudMat);
+                const b2 = new THREE.Mesh(new THREE.BoxGeometry(9, 4, 7), cloudMat); b2.position.set(-6, -1, 1);
+                const b3 = new THREE.Mesh(new THREE.BoxGeometry(8, 6, 6), cloudMat); b3.position.set(5, 1, -1);
+                cloud.add(b1, b2, b3);
+                cloud.position.set((Math.random()-0.5)*280, 45 + Math.random()*20, -100 - Math.random()*300);
+   
